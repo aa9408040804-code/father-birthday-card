@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>爸爸生日快樂</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at top, #23395d 0%, #101b33 45%, #050814 100%);
+      font-family: "Microsoft JhengHei", sans-serif;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    .text {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: min(560px, 92vw);
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: white;
+      pointer-events: none;
+      z-index: 5;
+      padding: 0 20px;
+      animation: fadeIn 1.8s ease forwards;
+    }
+
+    h1 {
+      font-size: clamp(42px, 6vw, 70px);
+      margin: 0 0 22px;
+      color: #fff6cf;
+      text-shadow:
+        0 0 10px rgba(255, 223, 130, 0.95),
+        0 0 26px rgba(255, 190, 80, 0.7);
+      letter-spacing: 5px;
+      font-weight: bold;
+    }
+
+    p {
+      font-size: clamp(20px, 2.5vw, 30px);
+      line-height: 1.75;
+      color: #ffffff;
+      text-shadow:
+        0 0 10px rgba(0, 0, 0, 0.8),
+        0 0 16px rgba(255, 220, 140, 0.45);
+      margin: 8px 0;
+      font-weight: 700;
+    }
+
+    #blessing {
+      opacity: 0;
+      max-height: 0;
+      overflow: hidden;
+      transform: translateY(12px);
+      transition: 0.8s;
+    }
+
+    #blessing.show {
+      opacity: 1;
+      max-height: 320px;
+      transform: translateY(0);
+    }
+
+    .button {
+      position: fixed;
+      left: 50%;
+      bottom: 55px;
+      transform: translateX(-50%);
+      padding: 14px 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 235, 180, 0.8);
+      color: #fff8dc;
+      background: rgba(255, 205, 95, 0.18);
+      backdrop-filter: blur(8px);
+      box-shadow:
+        0 0 15px rgba(255, 210, 100, 0.45),
+        inset 0 0 10px rgba(255, 255, 255, 0.16);
+      font-size: 18px;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: 0.3s;
+      z-index: 10;
+      font-weight: bold;
+    }
+
+    .button:hover {
+      transform: translateX(-50%) scale(1.05);
+      background: rgba(255, 215, 120, 0.28);
+    }
+
+    .hint {
+      position: fixed;
+      bottom: 20px;
+      width: 100%;
+      text-align: center;
+      color: rgba(255, 245, 210, 0.65);
+      font-size: 14px;
+      letter-spacing: 3px;
+      pointer-events: none;
+      z-index: 5;
+      font-weight: bold;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translate(-50%, -45%);
+      }
+
+      to {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .text {
+        top: 48%;
+        width: 94vw;
+      }
+
+      h1 {
+        font-size: 38px;
+        letter-spacing: 3px;
+        margin-bottom: 14px;
+      }
+
+      p {
+        font-size: 18px;
+        line-height: 1.65;
+      }
+
+      .button {
+        bottom: 48px;
+        font-size: 16px;
+        padding: 12px 28px;
+      }
+
+      .hint {
+        bottom: 16px;
+        font-size: 12px;
+        letter-spacing: 2px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div class="text">
+    <h1>✦生日快樂✦</h1>
+
+    <p>
+      爸比，生日快樂✦<br>
+    </p>
+
+    <p id="blessing">
+      祝你✦<br>
+      身體健康★<br>
+      快快樂樂★<br>
+      平平安安★<br>
+    </p>
+  </div>
+
+  <button class="button" id="btn">打開祝福</button>
+  <div class="hint">Happy Birthday</div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const btn = document.getElementById("btn");
+    const blessing = document.getElementById("blessing");
+
+    let w, h, cx, cy;
+    let isOpen = false;
+
+    let cakeParticles = [];
+    let floatingStars = [];
+    let sparkles = [];
+    let clickEffects = [];
+
+    const cream = "#fff2bd";
+    const gold = "#ffd36a";
+    const softGold = "#f7c85f";
+    const white = "#fffdf2";
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      cx = w / 2;
+      cy = h / 2;
+
+      createCakeParticles();
+      createFloatingStars();
+    }
+
+    function addPoint(points, x, y, color, count = 1, spread = 7) {
+      for (let i = 0; i < count; i++) {
+        points.push({
+          x: x + (Math.random() - 0.5) * spread,
+          y: y + (Math.random() - 0.5) * spread,
+          color: color
+        });
+      }
+    }
+
+    function addLine(points, x1, y1, x2, y2, color, steps) {
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = x1 + (x2 - x1) * t;
+        const y = y1 + (y2 - y1) * t;
+        addPoint(points, x, y, color, 1, 6);
+      }
+    }
+
+    function addCakeTier(points, left, right, top, bottom, color) {
+      addLine(points, left, top, right, top, color, 36);
+      addLine(points, left, bottom, right, bottom, color, 36);
+      addLine(points, left, top, left, bottom, color, 10);
+      addLine(points, right, top, right, bottom, color, 10);
+
+      for (let x = left + 12; x < right - 12; x += 32) {
+        addPoint(points, x, (top + bottom) / 2, gold, 2, 7);
+      }
+    }
+
+    function buildCakeShape() {
+      const points = [];
+      const s = Math.min(w, h) * 0.42;
+      const baseY = 85;
+
+      const tiers = [
+        { width: 1.08, y: 0.26 },
+        { width: 0.88, y: 0.11 },
+        { width: 0.68, y: -0.03 },
+        { width: 0.48, y: -0.16 },
+        { width: 0.28, y: -0.28 }
+      ];
+
+      tiers.forEach((tier, index) => {
+        const left = -tier.width * s / 2;
+        const right = tier.width * s / 2;
+        const top = baseY + tier.y * s;
+        const bottom = top + 0.09 * s;
+
+        const color = index % 2 === 0 ? cream : softGold;
+        addCakeTier(points, left, right, top, bottom, color);
+
+        // 奶油線
+        addLine(points, left + 8, top - 8, right - 8, top - 8, white, 32);
+      });
+
+      // 底盤
+      addLine(points, -0.68 * s, baseY + 0.39 * s, 0.68 * s, baseY + 0.39 * s, gold, 44);
+
+      // 蠟燭
+      addLine(points, 0, baseY - 0.46 * s, 0, baseY - 0.34 * s, cream, 10);
+
+      // 火焰
+      for (let t = 0; t < Math.PI * 2; t += 0.18) {
+        const x = Math.cos(t) * 10;
+        const y = baseY - 0.51 * s + Math.sin(t) * 18;
+        addPoint(points, x, y, gold, 1, 4);
+      }
+
+      return points;
+    }
+
+    function createCakeParticles() {
+      cakeParticles = [];
+      const points = buildCakeShape();
+
+      for (const p of points) {
+        cakeParticles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          targetX: p.x,
+          targetY: p.y,
+          color: p.color,
+          size: Math.random() * 2.3 + 1.2,
+          speed: Math.random() * 0.035 + 0.025,
+          alpha: Math.random() * 0.4 + 0.55,
+          angle: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function createFloatingStars() {
+      floatingStars = [];
+
+      for (let i = 0; i < 80; i++) {
+        floatingStars.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          size: Math.random() * 2 + 0.8,
+          speed: Math.random() * 0.25 + 0.05,
+          alpha: Math.random() * 0.35 + 0.08
+        });
+      }
+    }
+
+    function drawBackgroundGlow() {
+      const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(w, h));
+      glow.addColorStop(0, "rgba(255, 210, 110, 0.12)");
+      glow.addColorStop(0.45, "rgba(255, 210, 110, 0.04)");
+      glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    function drawFloatingStars() {
+      for (const star of floatingStars) {
+        star.y -= star.speed;
+
+        if (star.y < -10) {
+          star.y = h + 10;
+          star.x = Math.random() * w;
+        }
+
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(255, 235, 170, ${star.alpha})`;
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawCakeParticles(time) {
+      const pulse = 1 + Math.sin(time * 0.003) * 0.035;
+
+      for (const p of cakeParticles) {
+        const targetX = cx + p.targetX * pulse;
+        const targetY = cy + p.targetY * pulse;
+
+        p.x += (targetX - p.x) * p.speed;
+        p.y += (targetY - p.y) * p.speed;
+
+        const shine = 0.7 + Math.sin(time * 0.007 + p.angle) * 0.3;
+        const size = p.size + Math.sin(time * 0.005 + p.angle) * 0.35;
+
+        const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, size * 5);
+        glow.addColorStop(0, `rgba(255, 255, 245, ${0.8 * shine})`);
+        glow.addColorStop(0.4, hexToRgba(p.color, 0.72 * shine));
+        glow.addColorStop(1, hexToRgba(p.color, 0));
+
+        ctx.beginPath();
+        ctx.fillStyle = glow;
+        ctx.arc(p.x, p.y, size * 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.fillStyle = hexToRgba(p.color, p.alpha);
+        ctx.arc(p.x, p.y, Math.max(1, size), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function makeSparkles(x, y) {
+      for (let i = 0; i < 2; i++) {
+        sparkles.push({
+          x: x,
+          y: y,
+          vx: (Math.random() - 0.5) * 1.2,
+          vy: (Math.random() - 0.5) * 1.2,
+          size: Math.random() * 2 + 1,
+          life: 38
+        });
+      }
+    }
+
+    function drawSparkles() {
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const s = sparkles[i];
+
+        s.x += s.vx;
+        s.y += s.vy;
+        s.life -= 1;
+
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(255, 238, 180, ${s.life / 38})`;
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (s.life <= 0) {
+          sparkles.splice(i, 1);
+        }
+      }
+    }
+
+    function makeClickEffect(x, y) {
+      const symbols = ["✦", "✧", "★", "☆"];
+
+      for (let i = 0; i < 14; i++) {
+        clickEffects.push({
+          x: x,
+          y: y,
+          vx: (Math.random() - 0.5) * 4,
+          vy: Math.random() * -3.2 - 1,
+          size: Math.random() * 16 + 14,
+          life: 62,
+          symbol: symbols[Math.floor(Math.random() * symbols.length)]
+        });
+      }
+    }
+
+    function drawClickEffects() {
+      for (let i = clickEffects.length - 1; i >= 0; i--) {
+        const item = clickEffects[i];
+
+        item.x += item.vx;
+        item.y += item.vy;
+        item.life -= 1;
+        item.size += 0.1;
+
+        ctx.save();
+        ctx.globalAlpha = item.life / 62;
+        ctx.font = item.size + "px Microsoft JhengHei";
+        ctx.fillStyle = "#ffe7a3";
+        ctx.shadowColor = "#ffd36a";
+        ctx.shadowBlur = 12;
+        ctx.fillText(item.symbol, item.x, item.y);
+        ctx.restore();
+
+        if (item.life <= 0) {
+          clickEffects.splice(i, 1);
+        }
+      }
+    }
+
+    function toggleBlessing() {
+      isOpen = !isOpen;
+
+      if (isOpen) {
+        blessing.classList.add("show");
+        btn.innerText = "收起祝福";
+      } else {
+        blessing.classList.remove("show");
+        btn.innerText = "打開祝福";
+      }
+
+      makeClickEffect(window.innerWidth / 2, window.innerHeight / 2);
+    }
+
+    function hexToRgba(hex, alpha) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function animate(time) {
+      ctx.clearRect(0, 0, w, h);
+
+      drawBackgroundGlow();
+      drawFloatingStars();
+      drawCakeParticles(time);
+      drawSparkles();
+      drawClickEffects();
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("resize", resize);
+
+    window.addEventListener("mousemove", function(event) {
+      makeSparkles(event.clientX, event.clientY);
+    });
+
+    window.addEventListener("click", function(event) {
+      makeClickEffect(event.clientX, event.clientY);
+    });
+
+    window.addEventListener("touchstart", function(event) {
+      event.preventDefault();
+      const touch = event.touches[0];
+      makeClickEffect(touch.clientX, touch.clientY);
+    }, { passive: false });
+
+    window.addEventListener("touchmove", function(event) {
+      event.preventDefault();
+      const touch = event.touches[0];
+      makeSparkles(touch.clientX, touch.clientY);
+    }, { passive: false });
+
+    btn.addEventListener("click", function(event) {
+      event.stopPropagation();
+      toggleBlessing();
+    });
+
+    btn.addEventListener("touchstart", function(event) {
+      event.stopPropagation();
+      event.preventDefault();
+      toggleBlessing();
+    }, { passive: false });
+
+    resize();
+    animate(0);
+  </script>
+</body>
+</html>
